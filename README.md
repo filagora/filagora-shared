@@ -16,17 +16,34 @@ Each package's `ci.yml` calls these, so a fix here reaches every repository.
 ```yaml
 jobs:
   tests:
-    uses: filagora/filagora-shared/.github/workflows/tests.yml@master
+    uses: filagora/filagora-shared/.github/workflows/tests.yml@workflows-v1
   lint:
-    uses: filagora/filagora-shared/.github/workflows/lint.yml@master
+    uses: filagora/filagora-shared/.github/workflows/lint.yml@workflows-v1
   leak-scan:
-    uses: filagora/filagora-shared/.github/workflows/leak-scan.yml@master
+    uses: filagora/filagora-shared/.github/workflows/leak-scan.yml@workflows-v1
     secrets: inherit
+
+  # Tag a release only once the three jobs above have passed on this push.
+  tag:
+    needs: [tests, lint, leak-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    uses: filagora/filagora-shared/.github/workflows/tag.yml@workflows-v1
 ```
+
+`workflows-v1` is a tag, not a branch: a ruleset on this repository stops a `workflows-*` tag from being moved or
+deleted, so what a package runs changes only when its own pull request changes the reference. A change here that
+should reach the packages gets a new tag (`workflows-v2`), and each package takes it in a reviewed pull request.
+The scripts the workflows fetch come from the same tag, never from `master`. Third-party actions are pinned to a full commit.
 
 `leak-scan.yml` fetches `scripts/leak-scan.sh` from this repository at run time. Email
 addresses on the domains reserved for documentation and testing (RFC 2606, for example
 `example.com` or `*.test`) are ignored, because they cannot belong to anyone.
+
+A repository can list paths its own `LEAK_PATTERNS` skip in `.github/leak-scan-ignore` (one extended regex per
+line, matched against the whole path; `#` starts a comment). Only the custom patterns honour it: the address, email
+and gitleaks checks always cover every file.
 
 ## README layout
 
@@ -45,8 +62,9 @@ A code rollback cannot undo a migration, so release migrations follow expand-the
 
 ## Changing a workflow
 
-`master` is protected: open a pull request and wait for `actionlint`. Callers use
-`@master`, so a merged change takes effect everywhere at once.
+`master` is protected: open a pull request, wait for `actionlint` and get an approval. Callers use the tag
+`workflows-v1`, so a merged change reaches them only when a new tag is made and each package's pull request moves
+to it: no change takes effect everywhere at once. Never move or delete a `workflows-*` tag; make the next one.
 
 ## Licence
 

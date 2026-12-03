@@ -2,6 +2,10 @@
 # Scans tracked files for private details. Inputs (env):
 #   LEAK_PATTERNS  newline-separated extended regexes (secret; may be empty on forks)
 #   ALLOWED_EMAILS newline-separated addresses that are fine to publish
+# A repository may list paths its own custom patterns skip in .github/leak-scan-ignore: one extended
+# regex per line, matched against the whole path, `#` starts a comment. Only step 1 honours it; the
+# address, email and gitleaks checks always run on every file. The file is in the repository, so a
+# change to it is a reviewed change.
 set -uo pipefail
 
 status=0
@@ -16,8 +20,13 @@ report() {
 #    so the CI log does not reveal what the pattern list is hiding.
 if [ -n "${LEAK_PATTERNS:-}" ]; then
   printf '%s\n' "$LEAK_PATTERNS" | sed '/^[[:space:]]*$/d' > /tmp/leak-patterns.txt
+  ignored=/tmp/leak-ignore.txt
+  { [ -f .github/leak-scan-ignore ] && sed -E 's/[[:space:]]*#.*$//; /^[[:space:]]*$/d' .github/leak-scan-ignore; } > "$ignored" || : > "$ignored"
   while IFS= read -r f; do
     [ -f "$f" ] || continue
+    if [ -s "$ignored" ] && printf '%s\n' "$f" | grep -qEf "$ignored"; then
+      continue
+    fi
     if hits=$(grep -nIEif /tmp/leak-patterns.txt -- "$f" | cut -d: -f1 | paste -sd, -); [ -n "$hits" ]; then
       report "Forbidden pattern in $f (line(s) $hits)"
     fi
