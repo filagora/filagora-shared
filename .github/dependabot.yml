@@ -1,0 +1,12 @@
+version: 2
+
+updates:
+  # Actions are pinned to a commit; a new release arrives as a pull request that shows the new commit.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - '*'
