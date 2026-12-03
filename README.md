@@ -35,8 +35,7 @@ jobs:
 `workflows-v1` is a tag, not a branch: a ruleset on this repository stops a `workflows-*` tag from being moved or
 deleted, so what a package runs changes only when its own pull request changes the reference. A change here that
 should reach the packages gets a new tag (`workflows-v2`), and each package takes it in a reviewed pull request.
-The scripts the workflows fetch come from the same commit as the workflow (`github.job_workflow_sha`), never from
-`master`. Third-party actions are pinned to a full commit.
+The scripts the workflows fetch come from the same tag, never from `master`. Third-party actions are pinned to a full commit.
 
 `leak-scan.yml` fetches `scripts/leak-scan.sh` from this repository at run time. Email
 addresses on the domains reserved for documentation and testing (RFC 2606, for example
