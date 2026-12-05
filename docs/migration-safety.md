@@ -1,4 +1,9 @@
-# Migration safety
+---
+title: Migration safety
+weight: 10
+description: Why a release's migrations must keep the previous release working, and how to expand then contract.
+doc_type: concept
+---
 
 The packages ship database migrations, and a site deploys a package release together with its migrations.
 A deploy can be rolled back by making the previous release current again, but **a migration cannot be rolled
