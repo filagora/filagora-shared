@@ -61,6 +61,11 @@ jobs:
           docker run -d --name meilisearch -p 7700:7700 -e MEILI_MASTER_KEY=testing-master-key -e MEILI_ENV=development getmeili/meilisearch:v${{ inputs.meilisearch-version }}
           timeout 90 bash -c 'until curl -sf http://127.0.0.1:7700/health; do sleep 2; done'
 
+      # openspout 4.x is flagged by PKSA-fzw3-cjhk-3239 (2026-12-23, ODS/XLSX *reader* DoS) and Filament 5 requires
+      # it, so no install resolves. Nothing here reads those files. Remove when Filament allows a patched openspout.
+      - name: Ignore the openspout reader advisory
+        run: composer config --global audit.ignore PKSA-fzw3-cjhk-3239
+
       - name: Install dependencies
         run: |
           composer require "laravel/framework:${{ inputs.laravel }}" "orchestra/testbench:${{ inputs.testbench }}" --no-interaction --no-update

@@ -37,6 +37,11 @@ jobs:
       - name: Validate composer.json
         run: composer validate --strict
 
+      # openspout 4.x is flagged by PKSA-fzw3-cjhk-3239 (2026-12-23, ODS/XLSX *reader* DoS) and Filament 5 requires
+      # it, so no install resolves. Nothing here reads those files. Remove when Filament allows a patched openspout.
+      - name: Ignore the openspout reader advisory
+        run: composer config --global audit.ignore PKSA-fzw3-cjhk-3239
+
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
